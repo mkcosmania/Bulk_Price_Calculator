@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glimmer Sisters — NPD Bulk Price Calculator</title>
+<style>
+  :root{
+    --pink:#F4C0D1; --pink-dark:#99355E; --pink-mid:#D4537E;
+    --blue:#2856AE; --blue-dark:#0C447C; --blue-light:#D6E8FA;
+    --bg:#FAFAF9; --surface:#fff; --border:#E8E6E0;
+    --text:#1A1A1A; --sub:#888780; --text-light:#B4B2A9;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Poppins','Segoe UI','Tahoma',sans-serif;
+    background:var(--bg); color:var(--text); padding:24px 16px 60px;
+    font-size:15px; line-height:1.6;
+  }
+  body, input, textarea, button{
+    font-family:'Sarabun','Segoe UI','Tahoma',sans-serif;
+  }
+  h1, h2, .value, .moq-out, .btn{
+    font-family:'Poppins','Segoe UI','Tahoma',sans-serif;
+  }
+  .wrap{max-width:820px; margin:0 auto;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:10px;}
+  h1{font-weight:700; font-size:1.3rem; margin:0 0 4px; color:var(--blue-dark);}
+  h1 span{color:var(--pink-mid);}
+  .sub{color:var(--sub); font-size:.85rem; margin:0;}
+  .actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .btn{
+    font-size:.85rem; font-weight:600;
+    border:none; border-radius:20px; padding:9px 18px; cursor:pointer;
+    transition:opacity .15s;
+  }
+  .btn:hover{opacity:.85;}
+  .btn-print{background:var(--blue-light); color:var(--blue-dark);}
+  .btn-save{background:var(--blue); color:#fff;}
+  .btn-export{background:var(--pink); color:var(--blue-dark);}
+  .btn-import{background:var(--surface); color:var(--blue-dark); border:1px solid var(--blue);}
+  .save-status{font-size:.72rem; color:var(--text-light); width:100%; margin-top:2px;}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media(max-width:600px){.grid{grid-template-columns:1fr;}}
+  .card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:20px; margin-bottom:18px;
+  }
+  .card h2{font-size:.92rem; margin:0 0 16px; color:var(--blue-dark); font-weight:600; letter-spacing:.01em;}
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  label{display:block; font-size:.8rem; color:var(--sub); margin-bottom:5px;}
+  input[type=number], input[type=text], textarea{
+    width:100%; background:var(--bg); border:1px solid var(--border);
+    color:var(--text); padding:9px 10px; border-radius:8px; font-size:.92rem;
+  }
+  textarea{resize:vertical; min-height:56px;}
+  input:focus, textarea:focus{outline:none; border-color:var(--pink-mid);}
+  .hint{font-size:.72rem; color:var(--text-light); margin-top:4px;}
+
+  /* ref product card */
+  .ref-grid{display:grid; grid-template-columns:150px 1fr; gap:18px;}
+  @media(max-width:600px){.ref-grid{grid-template-columns:1fr;}}
+  .photo-drop{
+    width:150px; height:150px; border:2px dashed var(--border); border-radius:12px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    color:var(--text-light); font-size:.78rem; cursor:pointer; overflow:hidden;
+    background:var(--bg); position:relative;
+  }
+  .photo-drop img{width:100%; height:100%; object-fit:cover;}
+  .photo-drop input{position:absolute; inset:0; opacity:0; cursor:pointer;}
+  .photo-remove{
+    margin-top:8px; font-size:.72rem; color:var(--pink-dark); background:none; border:none;
+    cursor:pointer; text-decoration:underline; padding:0;
+  }
+
+  .row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:9px 0; border-bottom:1px dashed var(--border); font-size:.9rem;
+  }
+  .row:last-child{border-bottom:none;}
+  .row span:first-child{color:var(--sub);}
+  .row span:last-child{font-variant-numeric:tabular-nums; font-weight:600;}
+
+  .result-box{
+    background:var(--blue-light); border:1px solid var(--blue);
+    border-radius:12px; padding:18px 20px; margin-top:6px;
+  }
+  .result-box .label{font-family:'Sarabun',sans-serif; font-size:.8rem; color:var(--blue-dark); margin-bottom:4px;}
+  .result-box .value{font-size:1.8rem; font-weight:700; color:var(--blue-dark);}
+  .result-box .value span{font-family:'Sarabun',sans-serif; font-size:1rem; color:var(--sub); font-weight:400;}
+
+  .result-box2{
+    background:#FFF0F5; border:1px solid var(--pink-mid);
+    border-radius:12px; padding:18px 20px; margin-top:14px;
+  }
+  .result-box2 .label{font-family:'Sarabun',sans-serif; font-size:.8rem; color:var(--pink-dark); margin-bottom:4px;}
+  .result-box2 .value{font-size:2rem; font-weight:700; color:var(--pink-dark);}
+  .result-box2 .value span{font-family:'Sarabun',sans-serif; font-size:1rem; color:var(--sub); font-weight:400;}
+
+  .grade-note{font-family:'Sarabun',sans-serif; font-size:.74rem; color:var(--text-light); margin-top:10px; line-height:1.5;}
+  .moq-out{font-size:1.1rem; font-weight:700; color:var(--blue-dark);}
+
+  @media print{
+    body{background:#fff; padding:0;}
+    .no-print{display:none !important;}
+    .card{break-inside:avoid; border:1px solid #ccc;}
+    input, textarea{border:none; background:transparent; padding:2px 0;}
+    .photo-drop{border:1px solid #ccc;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>Glimmer Sisters<span> · </span>NPD Bulk Price Calculator</h1>
+      <p class="sub">กรอกราคา ref. + รายละเอียดสินค้า → ได้ราคา Bulk ให้ RD ทำ</p>
+    </div>
+    <div class="actions no-print">
+      <button class="btn btn-print" onclick="window.print()">🖨️ พิมพ์ / PDF</button>
+      <button class="btn btn-export" onclick="exportData()">⬇️ Export ข้อมูล (.json)</button>
+      <label class="btn btn-import" style="position:relative; overflow:hidden;">
+        ⬆️ Import ข้อมูล
+        <input type="file" accept=".json,application/json" id="importInput" style="position:absolute; inset:0; opacity:0; cursor:pointer;">
+      </label>
+      <button class="btn btn-save" onclick="saveSnapshot()">💾 บันทึกไฟล์ (HTML)</button>
+      <div class="save-status" id="saveStatus"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>ข้อมูล Ref. Product</h2>
+    <div class="ref-grid">
+      <div>
+        <label class="photo-drop" id="photoDrop">
+          <span id="photoPlaceholder">คลิกเพื่อแนบรูป ref.</span>
+          <img id="photoPreview" style="display:none;">
+          <input type="file" id="photoInput" accept="image/*">
+        </label>
+        <button class="photo-remove no-print" id="photoRemoveBtn" style="display:none;" onclick="removePhoto()">ลบรูป</button>
+      </div>
+      <div>
+        <div class="field">
+          <label>ชื่อสินค้า ref.</label>
+          <input type="text" id="refName" placeholder="เช่น XYZ Water Blush">
+        </div>
+        <div class="field">
+          <label>แบรนด์ / ร้านค้า</label>
+          <input type="text" id="refBrand" placeholder="เช่น Cute Press">
+        </div>
+        <div class="field">
+          <label>ช่องทาง / ลิงก์ที่ซื้อ</label>
+          <input type="text" id="refLink" placeholder="Shopee / Lazada / ลิงก์">
+        </div>
+        <div class="field">
+          <label>หมายเหตุ</label>
+          <textarea id="refNote" placeholder="เท็กซ์เจอร์ กลิ่น จุดขาย ฯลฯ"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2>ข้อมูลตั้งต้น (ref.)</h2>
+      <div class="field">
+        <label>ราคาขาย ref. (บาท)</label>
+        <input type="number" id="refPrice" value="297" step="0.01">
+      </div>
+      <div class="field">
+        <label>ปริมาณ ref. (g.)</label>
+        <input type="number" id="refWeight" value="5" step="0.01">
+      </div>
+      <div class="field">
+        <label>% ต้นทุนสินค้า</label>
+        <input type="number" id="costPct" value="30" step="0.1">
+      </div>
+      <div class="field">
+        <label>ค่าบรรจุภัณฑ์ (Primary + Unit box)</label>
+        <input type="number" id="packCost" value="35" step="0.01">
+        <div class="hint">ตีคร่าวๆ ปรับได้ทุกโปรเจค</div>
+      </div>
+      <div class="field">
+        <label>ตัวหาร RD (ตาม Grade ลูกค้า)</label>
+        <input type="number" id="rdDivisor" value="3" step="0.1">
+        <div class="grade-note">Grade A (เช่น Glimmer Sisters) = หาร 3<br>ลูกค้า Grade อื่นปรับตัวเลขนี้ตามนโยบาย margin</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ผลการคำนวณ</h2>
+      <div class="row"><span>ราคา/กรัม ref.</span><span id="outPerGram">-</span></div>
+      <div class="row"><span>ต้นทุนสินค้า ref.</span><span id="outCost">-</span></div>
+      <div class="row"><span>ต้นทุนค่าเนื้อ ref.</span><span id="outMeatCost">-</span></div>
+      <div class="row"><span>ต้นทุนค่าเนื้อ/g. ref.</span><span id="outMeatPerGram">-</span></div>
+
+      <div class="result-box">
+        <div class="label">ราคา Bulk/kg. ที่คุมได้ (Max Cost)</div>
+        <div class="value" id="outBulkMax">-<span> บาท/kg</span></div>
+      </div>
+
+      <div class="result-box2">
+        <div class="label">ราคา Bulk ให้ RD ทำ (หลังหาร Margin ตาม Grade)</div>
+        <div class="value" id="outBulkRD">-<span> บาท/kg</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>MOQ (ขั้นต่ำสั่งผลิต)</h2>
+    <div class="grid">
+      <div class="field">
+        <label>ปริมาณ (g.) Cosmania</label>
+        <input type="number" id="cosWeight" value="5" step="0.01">
+      </div>
+      <div class="field">
+        <label>จำนวนผลิตขั้นต่ำ</label>
+        <input type="number" id="cosUnits" value="1000" step="1">
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <span>MOQ (kg.)</span><span class="moq-out" id="outMOQ">-</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const FIELD_IDS = ['refPrice','refWeight','costPct','packCost','rdDivisor','refName','refBrand','refLink','refNote','cosWeight','cosUnits'];
+const STORAGE_KEY = 'npd_bulk_calc_state_v1';
+
+function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
+function fmt(v){ return v.toLocaleString('th-TH', {maximumFractionDigits:2, minimumFractionDigits:2}); }
+
+function calc(){
+  const refPrice = num('refPrice');
+  const refWeight = num('refWeight') || 1;
+  const costPct = num('costPct');
+  const packCost = num('packCost');
+  const rdDivisor = num('rdDivisor') || 1;
+
+  const perGram = refPrice / refWeight;
+  const cost = refPrice * costPct / 100;
+  const meatCost = cost - packCost;
+  const meatPerGram = meatCost / refWeight;
+  const bulkMax = meatPerGram * 1000;
+  const bulkRD = bulkMax / rdDivisor;
+
+  document.getElementById('outPerGram').textContent = fmt(perGram) + ' บาท';
+  document.getElementById('outCost').textContent = fmt(cost) + ' บาท';
+  document.getElementById('outMeatCost').textContent = fmt(meatCost) + ' บาท';
+  document.getElementById('outMeatPerGram').textContent = fmt(meatPerGram) + ' บาท';
+  document.getElementById('outBulkMax').innerHTML = fmt(bulkMax) + '<span> บาท/kg</span>';
+  document.getElementById('outBulkRD').innerHTML = fmt(bulkRD) + '<span> บาท/kg</span>';
+
+  const cosWeight = num('cosWeight');
+  const cosUnits = num('cosUnits');
+  const moq = (cosWeight * cosUnits) / 1000;
+  document.getElementById('outMOQ').textContent = fmt(moq) + ' kg';
+}
+
+// --- gather / apply state ---
+function gatherState(){
+  const state = {};
+  FIELD_IDS.forEach(id => { state[id] = document.getElementById(id).value; });
+  state.photo = (photoPreview.style.display === 'block') ? photoPreview.src : '';
+  return state;
+}
+
+function applyState(state){
+  if(!state) return;
+  FIELD_IDS.forEach(id => {
+    if(state[id] !== undefined) document.getElementById(id).value = state[id];
+  });
+  if(state.photo){
+    photoPreview.src = state.photo;
+    photoPreview.style.display = 'block';
+    photoPlaceholder.style.display = 'none';
+    photoRemoveBtn.style.display = 'inline-block';
+  }
+  calc();
+}
+
+// --- local autosave (per machine/browser) ---
+let saveTimer = null;
+function autosave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(gatherState()));
+      const s = document.getElementById('saveStatus');
+      s.textContent = 'บันทึกอัตโนมัติในเครื่องนี้แล้ว ' + new Date().toLocaleTimeString('th-TH');
+    }catch(e){ /* storage full or unavailable, ignore */ }
+  }, 400);
+}
+
+function restoreAutosave(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) applyState(JSON.parse(raw));
+  }catch(e){ /* ignore */ }
+}
+
+document.querySelectorAll('input, textarea').forEach(el => {
+  el.addEventListener('input', () => { calc(); autosave(); });
+});
+
+// --- photo upload/preview ---
+const photoInput = document.getElementById('photoInput');
+const photoPreview = document.getElementById('photoPreview');
+const photoPlaceholder = document.getElementById('photoPlaceholder');
+const photoRemoveBtn = document.getElementById('photoRemoveBtn');
+
+photoInput.addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    photoPreview.src = ev.target.result;
+    photoPreview.style.display = 'block';
+    photoPlaceholder.style.display = 'none';
+    photoRemoveBtn.style.display = 'inline-block';
+    autosave();
+  };
+  reader.readAsDataURL(file);
+});
+
+function removePhoto(){
+  photoInput.value = '';
+  photoPreview.src = '';
+  photoPreview.style.display = 'none';
+  photoPlaceholder.style.display = 'block';
+  photoRemoveBtn.style.display = 'none';
+  autosave();
+}
+
+// --- export / import as .json (for moving between machines) ---
+function exportData(){
+  const state = gatherState();
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const name = (document.getElementById('refName').value || 'ref-product').trim().replace(/[^\w฀-๿\-]+/g,'_');
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `NPD_Bulk_${name}_${date}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('importInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      const state = JSON.parse(ev.target.result);
+      applyState(state);
+      autosave();
+      alert('Import ข้อมูลสำเร็จ');
+    }catch(err){
+      alert('ไฟล์ .json ไม่ถูกต้อง เปิดไม่ได้');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// --- save snapshot as standalone html file (full copy with current data baked in) ---
+function saveSnapshot(){
+  const clone = document.documentElement.cloneNode(true);
+
+  clone.querySelectorAll('input[type=number], input[type=text]').forEach((el, i) => {
+    const live = document.querySelectorAll('input[type=number], input[type=text]')[i];
+    el.setAttribute('value', live.value);
+  });
+  clone.querySelectorAll('textarea').forEach((el, i) => {
+    const live = document.querySelectorAll('textarea')[i];
+    el.textContent = live.value;
+  });
+  const cloneImg = clone.querySelector('#photoPreview');
+  if(cloneImg){
+    cloneImg.setAttribute('src', photoPreview.src || '');
+    cloneImg.setAttribute('style', photoPreview.style.display === 'block' ? 'display:block;' : 'display:none;');
+    const clonePlaceholder = clone.querySelector('#photoPlaceholder');
+    if(clonePlaceholder) clonePlaceholder.setAttribute('style', photoPreview.style.display === 'block' ? 'display:none;' : 'display:block;');
+  }
+  const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const name = (document.getElementById('refName').value || 'ref-product').trim().replace(/[^\w฀-๿\-]+/g,'_');
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `NPD_Bulk_${name}_${date}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// init
+restoreAutosave();
+calc();
+</script>
+</body>
+</html>
